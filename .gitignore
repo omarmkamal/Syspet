@@ -1,0 +1,7 @@
+# Ignore runtime data & OS files, keep folder structure
+data/*
+!data/.gitkeep
+!data/README.md
+*.tmp
+.DS_Store
+Thumbs.db
