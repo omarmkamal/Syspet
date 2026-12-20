@@ -19,11 +19,11 @@
   11. `mood` (Base sensor mood: `Happy`, `Tired`, `Hungry`, `Feverish`)
 
 ## B. Thresholds (Calibrate From Your Stress Diary)
-- **CPU Tired:** `CPU_WARN=70%` or `LOAD_WARN=2.0` (replace with your measured idle vs stress numbers from `evidence/stress-diary/`).
+- **CPU Tired:** `CPU_WARN=50%` or `LOAD_WARN=2.0` (replace with your measured idle vs stress numbers from `evidence/stress-diary/`).
 - **Memory Tired:** `MEM_WARN=85%`.
 - **Disk Hungry:** `DISK_FREE_WARN_MB=2048` (2 GB free) or `DISK_PCT_WARN=85%`.
 - **Feverish (VM Extra Metric):** `TEMP_WARN=75°C` on bare metal; in Kali VMware (`temp_c=0`), `OPEN_FILES_WARN=15000` triggers Feverish.
-- **Sleeping:** CPU `< 12%`, Load `< 0.6`, and `Happy` for 24 consecutive samples (~2 minutes).
+- **Sleeping:** CPU `< 15%`, Load `< 0.8`, and `Happy` for 24 consecutive samples (~2 minutes).
 
 ## C. Personality & Creature
 - **Creature Name:** Noktu the Cyber-Owl (customize & register with your TA in Stage 1).
@@ -37,3 +37,4 @@
 ## E. Report Style
 - Dedicated `report.html` styled with `style.css` (dark-mode screen layout + clean print stylesheet).
 - Includes 4 KPI summary cards, an HTML5 `<canvas>` line chart of CPU % and Memory % over the last 60 minutes (with 70% threshold line), a Mood Distribution table, Recent Alerts table, and Last 10 Telemetry Rows table.
+
