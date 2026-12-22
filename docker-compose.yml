@@ -1,0 +1,79 @@
+services:
+  collector:
+    build: ./collector
+    container_name: syspet-collector
+    user: "1000:1000"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pid: "host"
+    env_file:
+      - ./syspet.env
+    volumes:
+      - ./data:/data
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/host/root:ro
+    restart: unless-stopped
+
+  brain:
+    build: ./brain
+    container_name: syspet-brain
+    user: "1000:1000"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    env_file:
+      - ./syspet.env
+    volumes:
+      - ./data:/data
+    depends_on:
+      - collector
+    restart: unless-stopped
+
+  guard:
+    build: ./guard
+    container_name: syspet-guard
+    user: "1000:1000"
+    read_only: true
+    network_mode: "host"
+    pid: "host"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    env_file:
+      - ./syspet.env
+    volumes:
+      - ./data:/data
+      - /etc/passwd:/host/etc/passwd:ro
+      - /etc/group:/host/etc/group:ro
+      - /etc/hosts:/host/etc/hosts:ro
+      - /var/log:/host/var/log:ro
+    depends_on:
+      - web
+    restart: unless-stopped
+
+  web:
+    build: ./web
+    container_name: syspet-web
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp
+      - /var/cache/nginx
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./data:/usr/share/nginx/html/data:ro
+    depends_on:
+      - collector
+      - brain
+    restart: unless-stopped
