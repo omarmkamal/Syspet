@@ -5,21 +5,21 @@ A pure-Bash + Docker + HTML/CSS/JS system-monitoring pet built for **Kali Linux 
 ## Team & Ownership (Fill in Your Names)
 | Part | Branch | Owner (Student Name) | Responsibility |
 |---|---|---|---|
-| **The Senses** | `senses` | `<Member 1>` | `collector/senses.sh`, `collector/Dockerfile`, CSV format & threshold alerts |
-| **The Face & Skeleton** | `face` | `<Member 2>` | `web/*`, `docker-compose.yml`, Git branches, `README.md`, `report.html` |
-| **The Brain** | `brain` | `<Member 3>` | `brain/brain.sh`, `brain/Dockerfile`, moving average + 30m linear trend in `awk` |
-| **The Guard Dog** | `guard-dog` | `<Member 4>` | `guard/guard.sh`, `guard/Dockerfile`, port/process/sha256/auth checks, container hardening |
+| **The Senses** | `senses`  | `collector/senses.sh`, `collector/Dockerfile`, CSV format & threshold alerts |
+| **The Face & Skeleton** | `face` | `web/*`, `docker-compose.yml`, Git branches, `README.md`, `report.html` |
+| **The Brain** | `brain` | `brain/brain.sh`, `brain/Dockerfile`, moving average + 30m linear trend in `awk` |
+| **The Guard Dog** | `guard-dog` | `guard/guard.sh`, `guard/Dockerfile`, port/process/sha256/auth checks, container hardening |
 
 ## Creature Face Credits
 | Mood | ASCII Trigger | Drawn / Customized By |
 |---|---|---|
-| Happy | Default healthy state | `<Member>` |
-| Tired | High CPU / Load / Memory | `<Member>` |
-| Hungry | Low free disk space | `<Member>` |
-| Feverish | High temp or VM open-files | `<Member>` |
-| Scared | Guard Dog security alert | `<Member>` |
-| Worried | Brain 30-min warning | `<Member>` |
-| Sleeping | Low activity for >= 2 min | `<Member>` |
+| Happy | Default healthy state | 
+| Tired | High CPU / Load / Memory | 
+| Hungry | Low free disk space | 
+| Feverish | High temp or VM open-files | 
+| Scared | Guard Dog security alert | 
+| Worried | Brain 30-min warning | 
+| Sleeping | Low activity for >= 2 min | 
 
 ## Quick Start on Kali Linux (VMware)
 ```bash
