@@ -1,4 +1,4 @@
-# README — SysPet: Noktu the Cyber-Owl
+# README — SysPet: OROO Monkey Pet
 
 A pure-Bash + Docker + HTML/CSS/JS system-monitoring pet built for **Kali Linux (VMware)** without Python.
 
