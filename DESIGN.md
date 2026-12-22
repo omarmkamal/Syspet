@@ -17,23 +17,25 @@
   9. `open_files` (Allocated kernel file handles from `/proc/sys/fs/file-nr`)
   10. `net_conns` (Active TCP + TCP6 sockets from `/proc/net/tcp*`)
   11. `mood` (Base sensor mood: `Happy`, `Tired`, `Hungry`, `Feverish`)
+  12. `gpu_pct` (Hardware DRM GPU busy % from `/sys/class/drm`, or VMware `vmwgfx` display/compositor load % fallback)
 
 ## B. Thresholds (Calibrate From Your Stress Diary)
-- **CPU Tired:** `CPU_WARN=70%` or `LOAD_WARN=2.0` (replace with your measured idle vs stress numbers from `evidence/stress-diary/`).
+- **CPU Tired:** `CPU_WARN=50%` or `LOAD_WARN=4.0` (replace with your measured idle vs stress numbers from `evidence/stress-diary/`).
 - **Memory Tired:** `MEM_WARN=85%`.
 - **Disk Hungry:** `DISK_FREE_WARN_MB=2048` (2 GB free) or `DISK_PCT_WARN=85%`.
 - **Feverish (VM Extra Metric):** `TEMP_WARN=75°C` on bare metal; in Kali VMware (`temp_c=0`), `OPEN_FILES_WARN=15000` triggers Feverish.
-- **Sleeping:** CPU `< 12%`, Load `< 0.6`, and `Happy` for 24 consecutive samples (~2 minutes).
+- **Sleeping:** Current CPU `<= 34%` across 3 consecutive samples (15 seconds: 3 x 5s) with hysteresis wake at `> 40%`, calibrated to our measured Kali VMware desktop idle (`26%–32%` with Firefox and Docker running).
 
 ## C. Personality & Creature
-- **Creature Name:** Noktu the Cyber-Owl (customize & register with your TA in Stage 1).
-- **Voice:** Guarded, alert night-watch owl that speaks in nest/wing metaphors.
-- **Habit:** Ruffles its feathers whenever active network sockets (`net_conns`) exceed `35`.
-- **Time-of-day awareness:** Displays Morning Perch / Afternoon Watch / Evening Patrol / Night Owl Mode.
+- **Creature Name:** OROO the Monitor Monkey (register with your TA in Stage 1).
+- **Voice:** Playful jungle-canopy monitor monkey that talks about branches, banana barrels (disk), and canopy heat.
+- **Habit:** Chatters and swings branches whenever active TCP sockets (`net_conns`) exceed `35`.
+- **Time-of-day awareness:** Displays Morning Canopy / Midday Forage / Sunset Branch / Night Watch.
 
 ## D. Extra Metric (VMware VM)
-- Because VMware VMs do not expose physical CPU thermal sensors (`/sys/class/thermal`), we collect **allocated open file handles** (`/proc/sys/fs/file-nr`) as our VM extra metric for **Feverish**, plus active TCP socket count (`net_conns`) for Noktu's personality habit.
+- Because VMware VMs do not expose physical CPU thermal sensors (`/sys/class/thermal`), we collect **allocated open file handles** (`/proc/sys/fs/file-nr`) as our VM extra metric for **Feverish**, plus active TCP socket count (`net_conns`) for OROO's personality habit.
 
 ## E. Report Style
-- Dedicated `report.html` styled with `style.css` (dark-mode screen layout + clean print stylesheet).
-- Includes 4 KPI summary cards, an HTML5 `<canvas>` line chart of CPU % and Memory % over the last 60 minutes (with 70% threshold line), a Mood Distribution table, Recent Alerts table, and Last 10 Telemetry Rows table.
+- Dedicated `report.html` styled with `style.css` (clean light student dashboard + print stylesheet).
+- Includes 4 KPI summary cards, an HTML5 `<canvas>` line chart of CPU % and Memory % over the last 60 minutes (with `CPU_WARN` threshold line from `syspet.env`), a Mood Distribution table, Recent Alerts table, Team Machines table, and Last 10 Telemetry Rows table.
+
