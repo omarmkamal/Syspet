@@ -14,13 +14,17 @@ Write each component's options, your team's choice, and why in your own words.
 
 ## 3. The Brain (`brain/brain.sh`)
 - **Options considered:** Simple fixed threshold, exponential smoothing, or Moving Average + Linear Regression trend.
-- **Choice:** Overall mean baseline + 24-sample window OLS linear regression (`awk`) projecting 30 minutes ahead.
+- **Choice:** Median baseline + 12-sample window (`WINDOW` in `syspet.env`, 1 minute) OLS linear regression (`awk`) projecting 30 minutes ahead.
 - **Why:** A pure moving average misses fast ramps (e.g., `fallocate` filling disk or CPU climbing steadily), while linear slope predicts threshold crossings 30 minutes early and explains *why* (e.g., `+%/min` or `-MB/min`).
+- **Why the median:** a 2.5-minute stress test moved the average from 4% to 15.9%, but the median stayed at 4%.
 
 ## 4. The Guard Dog (`guard/guard.sh`)
 - **Options considered:** Running privileged container vs non-root (`1000:1000`) read-only container with `network_mode: host` and `pid: host`.
 - **Choice:** Non-root, `read_only: true`, `cap_drop: ALL`, `no-new-privileges: true`.
 - **Why:** Follows least-privilege container hardening while still reading `/proc`, `ss -tuln`, `ps`, and `sha256sum` checks cleanly.
+- **How we measure a busy process:** `ps` or `top`. We chose the second screen of `top`, because `ps` shows an average since the process started and hides a sudden spike.
+- **How we read the login log:** run as root, or join the group `adm`. We chose the group, because it gives only the right to read logs and the container stays non-root.
+- **How we watch `/etc/passwd`:** mount the file, or the folder. We chose the folder (read-only), because `useradd` replaces the file and a mount of the single file keeps showing the old one.
 
 ## 5. Web UI & Report (`web/`)
 - **Options considered:** Server-side HTML generation in Bash vs Nginx serving static HTML/CSS/JS + HTML5 `<canvas>` reading `/data/`.
