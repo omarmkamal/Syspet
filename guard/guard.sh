@@ -106,7 +106,12 @@ while true; do
     fi
 
     # Check 2: Unknown high-CPU processes
-    high_proc="$(ps -eo pid,user,%cpu,comm --no-headers --sort=-%cpu 2>/dev/null | awk -v lim="$GUARD_PROC_CPU" -v allow="$ALLOWLIST_PROCS" '
+    # ps shows an average since the process started, so a sudden spike stays hidden.
+    # top's second screen shows the last second. Columns: 1 pid, 2 user, 9 cpu, 12 name
+    high_proc="$(top -b -n 2 -d 1 2>/dev/null | awk '
+        /^top -/ { screen++ }
+        screen == 2 && $1 ~ /^[0-9]+$/ { print $1, $2, $9, $12 }
+    ' | awk -v lim="$GUARD_PROC_CPU" -v allow="$ALLOWLIST_PROCS" '
         BEGIN {
             n = split(allow, arr, ",")
             for (i = 1; i <= n; i++) safe[arr[i]] = 1
@@ -174,11 +179,14 @@ while true; do
     chmod 644 "$tmp_json" 2>/dev/null || true
     mv "$tmp_json" "$GUARD_JSON"
 
-    if [ "$status" = "SCARED" ] && { [ "$prev_guard_status" != "SCARED" ] || [ "$reason" != "$prev_reason" ]; }; then
+    # The CPU number changes on every patrol. Remove it before comparing,
+    # so the same process gives one alert and not one every 10 seconds.
+    alert_key="$(printf "%s" "$reason" | sed 's/,cpu=[0-9.]*%//')"
+    if [ "$status" = "SCARED" ] && { [ "$prev_guard_status" != "SCARED" ] || [ "$alert_key" != "$prev_reason" ]; }; then
         log_security_alert "$reason"
     fi
     prev_guard_status="$status"
-    prev_reason="$reason"
+    prev_reason="$alert_key"
 
     printf "[guard] %s | status=%s | %s\n" "$dt" "$status" "$reason"
     sleep "$GUARD_INTERVAL"
