@@ -92,8 +92,13 @@ analyze_history() {
                 exit 0
             }
 
-            base_cpu = sum_cpu / n
-            base_mem = sum_mem / n
+            # Normal = the median (middle value). A short stress test pulls the
+            # average up, but it does not move the middle.
+            asort(cpu, sorted_cpu)
+            asort(mem, sorted_mem)
+            middle = int((n + 1) / 2)
+            base_cpu = sorted_cpu[middle]
+            base_mem = sorted_mem[middle]
             base_df  = sum_df / n
 
             start = (n > win) ? (n - win + 1) : 1
@@ -151,7 +156,7 @@ analyze_history() {
 
             status = "OK"
             pred_mood = "Happy"
-            reason = sprintf("Stable within learned baseline (CPU avg %.1f%%, MEM avg %.1f%%, Disk avg %.0f MB)", base_cpu, base_mem, base_df)
+            reason = sprintf("Stable within learned baseline (CPU normal %.1f%%, MEM normal %.1f%%, Disk avg %.0f MB)", base_cpu, base_mem, base_df)
 
             if (proj_c >= cpu_w && cpu[n] >= cpu_w * 0.76 && recent_c >= cpu_w * 0.78 && (slope_c > 0.5 || recent_c >= cpu_w * 0.82)) {
                 status = "WORRIED"
