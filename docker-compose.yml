@@ -41,6 +41,7 @@ services:
     user: "1000:1000"
     read_only: true
     network_mode: "host"
+    group_add: ["4"]
     pid: "host"
     cap_drop:
       - ALL
@@ -50,9 +51,7 @@ services:
       - ./syspet.env
     volumes:
       - ./data:/data
-      - /etc/passwd:/host/etc/passwd:ro
-      - /etc/group:/host/etc/group:ro
-      - /etc/hosts:/host/etc/hosts:ro
+      - /etc:/host/etc:ro
       - /var/log:/host/var/log:ro
     depends_on:
       - web
