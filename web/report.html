@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SysPet — OROO Last-Hour Report</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <h1>SysPet: OROO Last-Hour Report</h1>
+        <small id="reportWindow">Reading /data/history.csv ...</small>
+      </div>
+      <div class="nav-links">
+        <a href="index.html" class="btn">Back to Live Pet</a>
+        <button class="btn btn-nav" type="button" onclick="window.print()">Print / Save PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="metrics-row">
+      <div class="box">
+        <div class="box-label">Samples (Last Hour)</div>
+        <div class="box-value" id="repSamples">0</div>
+        <div class="box-sub" id="repDominant">Dominant Mood: --</div>
+      </div>
+      <div class="box">
+        <div class="box-label">CPU Avg</div>
+        <div class="box-value" id="repCpu">--%</div>
+        <div class="box-sub" id="repCpuMax">Peak: --%</div>
+      </div>
+      <div class="box">
+        <div class="box-label">Memory Avg</div>
+        <div class="box-value" id="repMem">--%</div>
+        <div class="box-sub" id="repMemMax">Peak: --%</div>
+      </div>
+      <div class="box">
+        <div class="box-label">Min Disk Free</div>
+        <div class="box-value" id="repDiskMin">-- MB</div>
+        <div class="box-sub" id="repAlertsCount">Alerts in hour: 0</div>
+      </div>
+    </section>
+
+    <section class="box" style="margin-bottom: 16px;">
+      <div class="section-header">
+        <span>CPU % and Memory % (Last Hour)</span>
+        <span id="chartLegend" style="font-size:12px;color:#64748b;">Green: CPU % | Blue: Memory % | Dashed: CPU Warn</span>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="metricsChart" width="1020" height="280"></canvas>
+      </div>
+    </section>
+
+    <section class="two-col">
+      <div class="box">
+        <div class="section-header"><span>Mood Breakdown (Last Hour)</span></div>
+        <table>
+          <thead><tr><th>Mood</th><th>Samples</th><th>Share</th></tr></thead>
+          <tbody id="moodTableBody"><tr><td colspan="3">Loading...</td></tr></tbody>
+        </table>
+      </div>
+
+      <div class="box">
+        <div class="section-header"><span>Alerts (Last Hour)</span></div>
+        <table>
+          <thead><tr><th>Time</th><th>Source</th><th>Message</th></tr></thead>
+          <tbody id="reportAlertsBody"><tr><td colspan="3">No alerts in the last hour.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="box" style="margin-bottom: 16px;">
+      <div class="section-header">
+        <span>Team Machines &amp; OROO Memory</span>
+        <span style="font-size:12px;color:#64748b;" id="repMemorySummary">Worst Day: -- | Fever-Free: --</span>
+      </div>
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr><th>Machine</th><th>Samples</th><th>Avg CPU %</th><th>Max CPU %</th><th>Avg Mem %</th><th>Min Disk Free</th></tr>
+          </thead>
+          <tbody id="machinesTableBody"><tr><td colspan="6">Loading machine statistics...</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="box">
+      <div class="section-header"><span>Latest Telemetry Samples (Last 10 Rows)</span></div>
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr><th>Time</th><th>CPU %</th><th>Mem %</th><th>GPU %</th><th>Disk Free</th><th>Load 1m</th><th>Open Files</th><th>Net Conns</th><th>Mood</th></tr>
+          </thead>
+          <tbody id="recentRowsBody"><tr><td colspan="9">Loading...</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    async function loadReport() {
+      const [csvText, alertsText, prediction, machines, senses] = await Promise.all([
+        fetch("/data/history.csv", { cache: "no-store" }).then((r) => (r.ok ? r.text() : "")).catch(() => ""),
+        fetch("/data/alerts.log", { cache: "no-store" }).then((r) => (r.ok ? r.text() : "")).catch(() => ""),
+        fetch("/data/prediction.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        fetch("/data/machines.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : [])).catch(() => []),
+        fetch("/data/senses.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+      ]);
+
+      const cpuWarn = senses?.thresholds?.cpu_warn ?? 50;
+      document.getElementById("chartLegend").textContent = `Green: CPU % | Blue: Memory % | Dashed: ${cpuWarn}% CPU Warn`;
+
+      if (prediction) {
+        const wDay = prediction.memory?.worst_day || "N/A";
+        const fHrs = prediction.achievements?.fever_free_hours ?? 0;
+        const fTag = prediction.achievements?.fever_free_24h ? "24h Fever-Free UNLOCKED" : `${fHrs}h / 24h fever-free`;
+        document.getElementById("repMemorySummary").textContent = `Worst Day: ${wDay} | ${fTag}`;
+      }
+
+      const mBody = document.getElementById("machinesTableBody");
+      mBody.innerHTML = Array.isArray(machines) && machines.length > 0
+        ? machines.map((m) => `<tr><td><strong>${m.machine}</strong></td><td>${m.samples}</td><td>${m.avg_cpu}%</td><td>${m.max_cpu}%</td><td>${m.avg_mem}%</td><td>${m.min_disk_mb} MB</td></tr>`).join("")
+        : '<tr><td colspan="6">Add teammate CSVs into data/machines/&lt;name&gt;.csv to compare machines.</td></tr>';
+
+      const oneHourAgo = Math.floor(Date.now() / 1000) - 3600;
+      const allRows = csvText.trim().split("\n").slice(1).filter(Boolean).map((line) => {
+        const c = line.split(",");
+        return {
+          ts: parseInt(c[0], 10) || 0, dt: c[1] || "", cpu: parseFloat(c[2]) || 0, mem: parseFloat(c[3]) || 0,
+          diskFree: parseFloat(c[4]) || 0, load: parseFloat(c[6]) || 0, openFiles: parseInt(c[8], 10) || 0,
+          netConns: parseInt(c[9], 10) || 0, mood: (c[10] || "Happy").trim(), gpu: parseFloat(c[11]) || 0
+        };
+      });
+
+      const hourRows = allRows.filter((r) => r.ts >= oneHourAgo);
+      const rows = hourRows.length > 0 ? hourRows : allRows;
+      document.getElementById("reportWindow").textContent = hourRows.length > 0
+        ? `Showing ${hourRows.length} samples from the last 60 minutes (generated ${new Date().toLocaleString()})`
+        : `No samples in the last 60 minutes; showing ${allRows.length} archived samples.`;
+
+      if (rows.length === 0) {
+        document.getElementById("moodTableBody").innerHTML = '<tr><td colspan="3">No telemetry recorded yet.</td></tr>';
+        document.getElementById("recentRowsBody").innerHTML = '<tr><td colspan="9">No telemetry recorded yet.</td></tr>';
+        return;
+      }
+
+      let sumCpu = 0, maxCpu = 0, sumMem = 0, maxMem = 0, minDisk = rows[0].diskFree;
+      const moodCounts = {};
+      for (const r of rows) {
+        sumCpu += r.cpu; if (r.cpu > maxCpu) maxCpu = r.cpu;
+        sumMem += r.mem; if (r.mem > maxMem) maxMem = r.mem;
+        if (r.diskFree < minDisk) minDisk = r.diskFree;
+        moodCounts[r.mood] = (moodCounts[r.mood] || 0) + 1;
+      }
+
+      const dominantMood = Object.entries(moodCounts).sort((a, b) => b[1] - a[1])[0][0];
+      document.getElementById("repSamples").textContent = String(rows.length);
+      document.getElementById("repDominant").textContent = `Dominant Mood: ${dominantMood}`;
+      document.getElementById("repCpu").textContent = `${(sumCpu / rows.length).toFixed(1)}%`;
+      document.getElementById("repCpuMax").textContent = `Peak: ${maxCpu.toFixed(1)}%`;
+      document.getElementById("repMem").textContent = `${(sumMem / rows.length).toFixed(1)}%`;
+      document.getElementById("repMemMax").textContent = `Peak: ${maxMem.toFixed(1)}%`;
+      document.getElementById("repDiskMin").textContent = `${minDisk.toFixed(0)} MB`;
+
+      document.getElementById("moodTableBody").innerHTML = Object.entries(moodCounts)
+        .sort((a, b) => b[1] - a[1])
+        .map(([mood, count]) => `<tr><td><strong>${mood}</strong></td><td>${count}</td><td>${((count / rows.length) * 100).toFixed(1)}%</td></tr>`)
+        .join("");
+
+      const alertLines = alertsText.trim().split("\n").filter(Boolean);
+      const hourAlerts = alertLines.filter((line) => {
+        const t = Date.parse(line.split("|")[0].replace(" ", "T"));
+        return !Number.isNaN(t) && t >= oneHourAgo * 1000;
+      });
+      document.getElementById("repAlertsCount").textContent = `Alerts in hour: ${hourAlerts.length}`;
+      const alertsToShow = (hourAlerts.length > 0 ? hourAlerts : alertLines).slice(-10).reverse();
+      if (alertsToShow.length > 0) {
+        document.getElementById("reportAlertsBody").innerHTML = alertsToShow.map((line) => {
+          const p = line.split("|");
+          return `<tr><td>${p[0] || ""}</td><td>${p[2] || ""}</td><td>${p.slice(3).join("|")}</td></tr>`;
+        }).join("");
+      }
+
+      document.getElementById("recentRowsBody").innerHTML = rows.slice(-10).reverse().map((r) =>
+        `<tr><td>${r.dt}</td><td>${r.cpu}%</td><td>${r.mem}%</td><td>${r.gpu}%</td><td>${r.diskFree} MB</td><td>${r.load}</td><td>${r.openFiles}</td><td>${r.netConns}</td><td><strong>${r.mood}</strong></td></tr>`
+      ).join("");
+
+      drawChart(rows, cpuWarn);
+    }
+
+    function drawChart(rows, cpuWarn) {
+      const canvas = document.getElementById("metricsChart");
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width, h = canvas.height;
+      const pad = { top: 20, right: 20, bottom: 35, left: 45 };
+      const plotW = w - pad.left - pad.right, plotH = h - pad.top - pad.bottom;
+
+      ctx.clearRect(0, 0, w, h);
+      ctx.strokeStyle = "#e2e8f0"; ctx.fillStyle = "#475569"; ctx.font = "12px monospace"; ctx.lineWidth = 1;
+
+      for (const pct of [0, 25, 50, 75, 100]) {
+        const y = pad.top + plotH - (pct / 100) * plotH;
+        ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(w - pad.right, y); ctx.stroke();
+        ctx.fillText(`${pct}%`, 6, y + 4);
+      }
+
+      const warnY = pad.top + plotH - (cpuWarn / 100) * plotH;
+      ctx.save(); ctx.setLineDash([6, 6]); ctx.strokeStyle = "#f59e0b";
+      ctx.beginPath(); ctx.moveTo(pad.left, warnY); ctx.lineTo(w - pad.right, warnY); ctx.stroke(); ctx.restore();
+
+      if (rows.length < 2) {
+        ctx.fillStyle = "#94a3b8";
+        ctx.fillText("Need at least 2 samples to draw trend lines.", pad.left + 20, pad.top + plotH / 2);
+        return;
+      }
+
+      const plot = (sel, col) => {
+        ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.beginPath();
+        rows.forEach((r, i) => {
+          const x = pad.left + (i / (rows.length - 1)) * plotW;
+          const y = pad.top + plotH - (Math.max(0, Math.min(100, sel(r))) / 100) * plotH;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      };
+      plot((r) => r.mem, "#3b82f6");
+      plot((r) => r.cpu, "#22c55e");
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.fillText(rows[0].dt.split(" ")[1] || rows[0].dt, pad.left, h - 10);
+      const last = rows[rows.length - 1].dt.split(" ")[1] || rows[rows.length - 1].dt;
+      ctx.fillText(last, w - pad.right - 70, h - 10);
+    }
+
+    loadReport();
+  </script>
+</body>
+</html>

@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SysPet — OROO the Monkey</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <h1>SysPet: OROO the Monkey</h1>
+        <small id="statusSubtitle">Connecting to Kali Linux telemetry...</small>
+      </div>
+      <div class="nav-links">
+        <span id="timeOfDay" style="font-size:12px;color:#e2e8f0;">--</span>
+        <span id="lastUpdated" style="font-size:12px;color:#cbd5e1;">Updated: --</span>
+        <button id="soundToggle" class="btn" type="button">Sound: OFF</button>
+        <a href="report.html" class="btn btn-nav">Last-Hour Report</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="pet-stage">
+      <ul class="mood-list" id="moodRail">
+        <li class="mood-item" data-mood="Happy">happy</li>
+        <li class="mood-item" data-mood="Tired">tired</li>
+        <li class="mood-item" data-mood="Hungry">hungry</li>
+        <li class="mood-item" data-mood="Feverish">feverish</li>
+        <li class="mood-item" data-mood="Scared">scared</li>
+        <li class="mood-item" data-mood="Worried">worried</li>
+        <li class="mood-item" data-mood="Sleeping">sleeping</li>
+      </ul>
+
+      <div class="monitor-box">
+        <div class="monitor-screen">
+          <svg id="monkeySvg" class="monkey-svg mood-Happy" viewBox="0 0 220 195" xmlns="http://www.w3.org/2000/svg" aria-label="OROO the Monkey">
+            <ellipse class="oroo-shadow" cx="112" cy="182" rx="48" ry="8" fill="#e2e8f0" />
+            <path class="oroo-tail" d="M74 148 Q38 150 32 122 Q28 102 45 104" fill="none" stroke="#6b4226" stroke-width="10" stroke-linecap="round" />
+
+            <g class="oroo-body-group">
+              <path d="M84 148 Q68 156 62 172 L82 176 Q92 166 96 156 Z" fill="#6b4226" />
+              <ellipse cx="69" cy="173" rx="11" ry="6" fill="#f3c69f" />
+              <path d="M132 145 Q152 148 164 162 L148 172 Q136 160 124 156 Z" fill="#6b4226" />
+              <ellipse cx="158" cy="167" rx="11" ry="6" fill="#f3c69f" transform="rotate(-22 158 167)" />
+
+              <ellipse cx="110" cy="136" rx="34" ry="30" fill="#6b4226" />
+              <path d="M90 124 Q98 114 110 123 Q122 114 130 124 Q132 148 110 156 Q88 148 90 124 Z" fill="#f3c69f" />
+
+              <g class="oroo-arm-left">
+                <path d="M82 122 Q64 128 68 146" fill="none" stroke="#6b4226" stroke-width="12" stroke-linecap="round" />
+                <circle cx="68" cy="147" r="7" fill="#f3c69f" />
+              </g>
+              <g class="oroo-arm-right">
+                <path d="M138 122 Q156 126 152 144" fill="none" stroke="#6b4226" stroke-width="12" stroke-linecap="round" />
+                <circle cx="152" cy="145" r="7" fill="#f3c69f" />
+              </g>
+
+              <g class="oroo-head">
+                <circle cx="62" cy="70" r="19" fill="#6b4226" />
+                <circle cx="62" cy="70" r="11" fill="#f3c69f" />
+                <circle cx="158" cy="70" r="19" fill="#6b4226" />
+                <circle cx="158" cy="70" r="11" fill="#f3c69f" />
+                <circle cx="110" cy="68" r="42" fill="#6b4226" />
+                <path d="M103 27 Q110 14 117 27" fill="#6b4226" />
+                <ellipse cx="95" cy="63" rx="16" ry="17" fill="#f3c69f" />
+                <ellipse cx="125" cy="63" rx="16" ry="17" fill="#f3c69f" />
+                <ellipse cx="110" cy="86" rx="30" ry="21" fill="#f3c69f" />
+                <circle cx="104" cy="79" r="2.3" fill="#3b2314" />
+                <circle cx="116" cy="79" r="2.3" fill="#3b2314" />
+                <g id="monkeyFaceLayer"></g>
+              </g>
+            </g>
+
+            <g id="monkeyFxLayer" class="oroo-fx"></g>
+          </svg>
+
+          <pre class="ascii-face" id="petAscii">@( ^.^ )@</pre>
+          <div class="monitor-footer screen-stats" id="monitorFooter">
+            CPU --% MEM --% DISK --%
+          </div>
+        </div>
+        <div class="monitor-stand-neck"></div>
+        <div class="monitor-stand-base"></div>
+      </div>
+
+      <div class="speech-bubble">
+        <div class="speech-title" id="petMood">I feel great!</div>
+        <p class="speech-msg" id="petSpeech">Waiting for sensor readings from collector...</p>
+        <div class="speech-meta" id="petHabit">
+          Habit: OROO chatters whenever active TCP sockets exceed 35.
+        </div>
+      </div>
+    </section>
+
+    <section class="metrics-row">
+      <div class="box">
+        <div class="box-label">CPU Usage</div>
+        <div class="box-value" id="valCpu">--%</div>
+        <div class="box-sub" id="subLoad">Load 1m: -- (warn &gt;= 50%)</div>
+        <div class="progress"><div class="progress-bar" id="barCpu"></div></div>
+      </div>
+
+      <div class="box">
+        <div class="box-label">Memory Usage</div>
+        <div class="box-value" id="valMem">--%</div>
+        <div class="box-sub" id="subMem">Threshold: 85%</div>
+        <div class="progress"><div class="progress-bar" id="barMem"></div></div>
+      </div>
+
+      <div class="box">
+        <div class="box-label">Disk Free</div>
+        <div class="box-value" id="valDisk">-- MB</div>
+        <div class="box-sub" id="subDisk">Used: --% (warn &lt;= 2048 MB)</div>
+        <div class="progress"><div class="progress-bar" id="barDisk"></div></div>
+      </div>
+
+      <div class="box">
+        <div class="box-label" id="lblExtra">VM Open Files</div>
+        <div class="box-value" id="valExtra">--</div>
+        <div class="box-sub" id="subExtra">VM extra metric</div>
+      </div>
+
+      <div class="box">
+        <div class="box-label">Network Sockets</div>
+        <div class="box-value" id="valNet">--</div>
+        <div class="box-sub">Active TCP/TCP6</div>
+      </div>
+
+      <div class="box">
+        <div class="box-label">GPU / Display</div>
+        <div class="box-value" id="valGpu">--%</div>
+        <div class="box-sub" id="subGpu">Driver: --</div>
+        <div class="progress"><div class="progress-bar" id="barGpu"></div></div>
+      </div>
+    </section>
+
+    <section class="two-col">
+      <div class="box">
+        <div class="section-header">
+          <span>The Brain (30-Min Forecast)</span>
+          <span class="badge badge-ok" id="brainBadge">LEARNING</span>
+        </div>
+        <p id="brainReason" style="font-size:13px;margin-bottom:8px;">Waiting for brain prediction...</p>
+        <table>
+          <tr><td>Baseline CPU Avg</td><td id="brainBaseCpu"><strong>--%</strong></td></tr>
+          <tr><td>30-Min CPU Forecast</td><td id="brainProjCpu"><strong>--%</strong></td></tr>
+          <tr><td>30-Min Disk Free Forecast</td><td id="brainProjDisk"><strong>-- MB</strong></td></tr>
+          <tr><td>Samples Analyzed</td><td id="brainSamples"><strong>0</strong></td></tr>
+          <tr><td>Worst Day (Pet Memory)</td><td id="petWorstDay"><strong>N/A</strong></td></tr>
+        </table>
+      </div>
+
+      <div class="box">
+        <div class="section-header">
+          <span>The Guard Dog (Security Checks)</span>
+          <span class="badge badge-ok" id="guardBadge">OK</span>
+        </div>
+        <p id="guardReason" style="font-size:13px;margin-bottom:8px;">Checking host security sensors...</p>
+        <table>
+          <tr><td>New Listening Ports</td><td id="chkPorts"><strong>--</strong></td></tr>
+          <tr><td>Unknown High-CPU Process</td><td id="chkCpu"><strong>--</strong></td></tr>
+          <tr><td>File Integrity (sha256sum)</td><td id="chkIntegrity"><strong>--</strong></td></tr>
+          <tr><td>Failed Logins</td><td id="chkAuth"><strong>--</strong></td></tr>
+        </table>
+      </div>
+    </section>
+
+    <section class="box" style="margin-bottom: 16px;">
+      <div class="section-header">
+        <span>OROO Achievements</span>
+        <span style="font-size:12px;color:#64748b;" id="feverProgress">0.0h / 24h fever-free</span>
+      </div>
+      <div class="ach-list" id="achievementsList">
+        <span class="ach-item">24 Hours Without a Fever: In Progress</span>
+      </div>
+    </section>
+
+    <section class="box">
+      <div class="section-header">
+        <span>Last 5 Alerts (alerts.log)</span>
+      </div>
+      <table>
+        <thead>
+          <tr><th>Time</th><th>Level</th><th>Source</th><th>Message</th></tr>
+        </thead>
+        <tbody id="alertsBody">
+          <tr><td colspan="4">No alerts recorded yet.</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    // OROO the Monkey — All moods, rules, sound & live dashboard logic in ONE file
+    const MOODS = {
+      Happy: {
+        color: "#0f766e", soft: "#e6f4f1",
+        headline: "I feel great!",
+        speech: "Nothing is burning. OROO is happily swinging in the Kali canopy.",
+        ascii: "  @( ^.^ )@",
+        svg: `<circle cx="95" cy="61" r="5" fill="#1e293b"/><circle cx="125" cy="61" r="5" fill="#1e293b"/><circle cx="97" cy="59" r="1.5" fill="#fff"/><circle cx="127" cy="59" r="1.5" fill="#fff"/><path d="M95 90 Q110 103 125 90" fill="none" stroke="#3b2314" stroke-width="3.5" stroke-linecap="round"/>`,
+        fx: ""
+      },
+      Tired: {
+        color: "#d97706", soft: "#fef3c7",
+        headline: "So tired...",
+        speech: "CPU or Memory is working overtime! OROO needs a break.",
+        ascii: "  @( -.- )@ zZ",
+        svg: `<path d="M87 62 Q95 67 103 62" fill="none" stroke="#1e293b" stroke-width="3.2" stroke-linecap="round"/><path d="M117 62 Q125 67 133 62" fill="none" stroke="#1e293b" stroke-width="3.2" stroke-linecap="round"/><path d="M98 94 Q110 89 122 94" fill="none" stroke="#3b2314" stroke-width="3" stroke-linecap="round"/><path d="M150 38 Q155 46 150 50 Q145 46 150 38" fill="#38bdf8"/>`,
+        fx: `<text x="160" y="34" font-size="14" font-weight="bold" fill="#d97706">zZ</text>`
+      },
+      Hungry: {
+        color: "#ea580c", soft: "#ffedd5",
+        headline: "Feed me megabytes!",
+        speech: "Banana barrel is almost empty — free disk space is low!",
+        ascii: "  @( o.o )@ ~",
+        svg: `<circle cx="95" cy="61" r="5.5" fill="#1e293b"/><circle cx="125" cy="61" r="5.5" fill="#1e293b"/><ellipse cx="110" cy="94" rx="8" ry="6.5" fill="#3b2314"/>`,
+        fx: `<text x="160" y="42" font-size="18" font-weight="bold" fill="#ea580c">~</text>`
+      },
+      Feverish: {
+        color: "#dc2626", soft: "#fee2e2",
+        headline: "Too hot!",
+        speech: "Canopy fever! High temperature or open-file surge detected!",
+        ascii: "  @( >.< )@ !",
+        svg: `<path d="M87 56 L101 62 L87 68" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/><path d="M133 56 L119 62 L133 68" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/><circle cx="85" cy="86" r="5.5" fill="#ef4444" opacity="0.45"/><circle cx="135" cy="86" r="5.5" fill="#ef4444" opacity="0.45"/><path d="M96 95 Q103 89 110 95 Q117 101 124 95" fill="none" stroke="#3b2314" stroke-width="3" stroke-linecap="round"/><rect x="123" y="90" width="24" height="5" rx="2.5" fill="#fff" stroke="#dc2626" stroke-width="1.5" transform="rotate(-18 123 90)"/>`,
+        fx: `<text x="158" y="34" font-size="15" font-weight="bold" fill="#dc2626">HOT!</text>`
+      },
+      Scared: {
+        color: "#7c3aed", soft: "#f3e8ff",
+        headline: "WHO GOES THERE?!",
+        speech: "Guard Dog spotted suspicious security activity on the host!",
+        ascii: "  @( O.O )@ !!",
+        svg: `<circle cx="95" cy="61" r="8" fill="#fff" stroke="#1e293b" stroke-width="2.5"/><circle cx="125" cy="61" r="8" fill="#fff" stroke="#1e293b" stroke-width="2.5"/><circle cx="95" cy="61" r="3" fill="#1e293b"/><circle cx="125" cy="61" r="3" fill="#1e293b"/><rect x="100" y="90" width="20" height="9" rx="4" fill="#3b2314"/>`,
+        fx: `<text x="162" y="38" font-size="22" font-weight="bold" fill="#7c3aed">!!</text>`
+      },
+      Worried: {
+        color: "#ca8a04", soft: "#fef9c3",
+        headline: "Hmm... trouble ahead?",
+        speech: "The Brain predicts a resource problem in the next 30 minutes.",
+        ascii: "  @( ._. )@ ?",
+        svg: `<path d="M86 52 L103 55" stroke="#3b2314" stroke-width="2.6" stroke-linecap="round"/><path d="M117 55 L134 50" stroke="#3b2314" stroke-width="2.6" stroke-linecap="round"/><circle cx="95" cy="62" r="4.5" fill="#1e293b"/><circle cx="125" cy="62" r="4.5" fill="#1e293b"/><line x1="99" y1="93" x2="121" y2="91" stroke="#3b2314" stroke-width="3" stroke-linecap="round"/>`,
+        fx: `<text x="162" y="38" font-size="22" font-weight="bold" fill="#ca8a04">?</text>`
+      },
+      Sleeping: {
+        color: "#2563eb", soft: "#dbeafe",
+        headline: "Zzz... resting",
+        speech: "CPU has been quiet and idle — OROO is napping on a branch.",
+        ascii: "  @( u_u )@ zzz",
+        svg: `<path d="M87 63 Q95 69 103 63" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/><path d="M117 63 Q125 69 133 63" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/><circle cx="110" cy="94" r="4.2" fill="#3b2314"/>`,
+        fx: `<text x="156" y="36" font-size="16" font-weight="bold" fill="#2563eb">Zzz</text>`
+      }
+    };
+
+    const MOOD_SOUNDS = {
+      Happy:    { type: "triangle", gain: 0.35, notes: [523.25, 659.25, 783.99], step: 0.11 },
+      Tired:    { type: "sine",     gain: 0.32, notes: [329.63, 261.63],         step: 0.20 },
+      Hungry:   { type: "triangle", gain: 0.35, notes: [293.66, 349.23, 261.63], step: 0.13 },
+      Feverish: { type: "sawtooth", gain: 0.30, notes: [880.00, 698.46, 880.00], step: 0.10 },
+      Scared:   { type: "square",   gain: 0.30, notes: [493.88, 349.23, 493.88, 311.13], step: 0.08 },
+      Worried:  { type: "sine",     gain: 0.32, notes: [293.66, 311.13],         step: 0.18 },
+      Sleeping: { type: "sine",     gain: 0.22, notes: [261.63, 196.00],         step: 0.24 }
+    };
+
+    let soundEnabled = false, lastMood = null, audioCtx = null;
+
+    function ensureAudioContext() {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+      return audioCtx;
+    }
+
+    document.getElementById("soundToggle").addEventListener("click", (e) => {
+      soundEnabled = !soundEnabled;
+      e.target.textContent = soundEnabled ? "Sound: ON" : "Sound: OFF";
+      if (soundEnabled) {
+        ensureAudioContext();
+        playMoodChime(lastMood || "Happy");
+      }
+    });
+
+    function playMoodChime(mood) {
+      if (!soundEnabled) return;
+      try {
+        const ctx = ensureAudioContext();
+        if (!ctx) return;
+        const startTone = () => {
+          const cfg = MOOD_SOUNDS[mood] || MOOD_SOUNDS.Happy;
+          const now = ctx.currentTime;
+          const totalDur = cfg.notes.length * cfg.step + 0.15;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = cfg.type;
+          cfg.notes.forEach((f, i) => osc.frequency.setValueAtTime(f, now + i * cfg.step));
+          gain.gain.setValueAtTime(cfg.gain, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + totalDur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + totalDur);
+        };
+        if (ctx.state === "suspended") ctx.resume().then(startTone).catch(() => {});
+        else startTone();
+      } catch (_) {}
+    }
+
+    function getTimeOfDayLabel() {
+      const h = new Date().getHours();
+      if (h >= 5 && h < 12) return "Morning Canopy";
+      if (h >= 12 && h < 17) return "Midday Forage";
+      if (h >= 17 && h < 21) return "Sunset Branch";
+      return "Night Watch";
+    }
+
+    const fetchJsonSafe = (u) => fetch(u, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    const fetchTextSafe = (u) => fetch(u, { cache: "no-store" }).then((r) => (r.ok ? r.text() : "")).catch(() => "");
+    const escapeHtml = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+    function checkSleepingFromHistory(csvText, currentCpu, wasSleeping, sleepLimit) {
+      const base = sleepLimit || 34;
+      const wakeLimit = wasSleeping ? base + 6 : base;
+      if (typeof currentCpu === "number" && currentCpu > wakeLimit) return false;
+      if (!csvText) return false;
+      const lines = csvText.trim().split("\n").slice(1).filter(Boolean);
+      if (lines.length < 3) return false;
+      const recent = lines.slice(-3);
+      let sumCpu = 0, calmCount = 0;
+      for (const line of recent) {
+        const cols = line.split(",");
+        if (cols.length < 10) return false;
+        const cpu = parseFloat(cols[2]);
+        const rowMood = (cols[10] || "Happy").trim();
+        if (Number.isNaN(cpu) || rowMood === "Tired" || rowMood === "Hungry" || rowMood === "Feverish") return false;
+        if (cpu <= wakeLimit) calmCount++;
+        sumCpu += cpu;
+      }
+      return calmCount >= 2 && sumCpu / recent.length <= wakeLimit;
+    }
+
+    function renderAlerts(alertsText) {
+      const tbody = document.getElementById("alertsBody");
+      const lines = alertsText.trim().split("\n").filter(Boolean);
+      if (lines.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4">No alerts recorded yet. OROO is calm.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = lines.slice(-5).reverse().map((line) => {
+        const p = line.split("|");
+        const cls = p[1] === "CRIT" ? "badge-crit" : "badge-warn";
+        return `<tr><td>${escapeHtml(p[0] || "")}</td><td><span class="badge ${cls}">${escapeHtml(p[1] || "INFO")}</span></td><td>${escapeHtml(p[2] || "syspet")}</td><td>${escapeHtml(p.slice(3).join("|") || line)}</td></tr>`;
+      }).join("");
+    }
+
+    function applyMoodTheme(mood, customReason) {
+      const cfg = MOODS[mood] || MOODS.Happy;
+      document.documentElement.style.setProperty("--mood", cfg.color);
+      document.documentElement.style.setProperty("--mood-soft", cfg.soft);
+      document.getElementById("monkeySvg").setAttribute("class", `monkey-svg mood-${mood}`);
+      document.getElementById("monkeyFaceLayer").innerHTML = cfg.svg;
+      document.getElementById("monkeyFxLayer").innerHTML = cfg.fx;
+      document.getElementById("petAscii").textContent = cfg.ascii;
+      document.getElementById("petMood").textContent = `${mood.toUpperCase()} — ${cfg.headline}`;
+      document.getElementById("petSpeech").textContent = customReason ? `${cfg.speech} (${customReason})` : cfg.speech;
+      document.querySelectorAll("#moodRail .mood-item").forEach((el) => el.classList.toggle("active", el.dataset.mood === mood));
+      if (lastMood !== null && lastMood !== mood) playMoodChime(mood);
+      lastMood = mood;
+    }
+
+    async function refreshDashboard() {
+      const [senses, prediction, guard, alertsText, historyText] = await Promise.all([
+        fetchJsonSafe("/data/senses.json"),
+        fetchJsonSafe("/data/prediction.json"),
+        fetchJsonSafe("/data/guard.json"),
+        fetchTextSafe("/data/alerts.log"),
+        fetchTextSafe("/data/history.csv")
+      ]);
+
+      document.getElementById("timeOfDay").textContent = getTimeOfDayLabel();
+
+      if (senses) {
+        document.getElementById("statusSubtitle").textContent = "Live telemetry connected (refreshes every 3s)";
+        document.getElementById("lastUpdated").textContent = `Updated: ${senses.datetime}`;
+        document.getElementById("monitorFooter").textContent = `CPU ${senses.cpu_pct}%  MEM ${senses.mem_pct}%  DISK ${senses.disk_pct}%`;
+
+        document.getElementById("valCpu").textContent = `${senses.cpu_pct}%`;
+        document.getElementById("subLoad").textContent = `Load 1m: ${senses.load_1m} (warn >= ${senses.thresholds?.cpu_warn ?? 50}%)`;
+        document.getElementById("barCpu").style.width = `${Math.min(100, senses.cpu_pct)}%`;
+
+        document.getElementById("valMem").textContent = `${senses.mem_pct}%`;
+        document.getElementById("subMem").textContent = `Threshold: ${senses.thresholds?.mem_warn ?? 85}%`;
+        document.getElementById("barMem").style.width = `${Math.min(100, senses.mem_pct)}%`;
+
+        document.getElementById("valDisk").textContent = `${senses.disk_free_mb} MB`;
+        document.getElementById("subDisk").textContent = `Used: ${senses.disk_pct}% (warn <= ${senses.thresholds?.disk_free_warn_mb ?? 2048} MB)`;
+        document.getElementById("barDisk").style.width = `${Math.min(100, senses.disk_pct)}%`;
+
+        if (senses.temp_c > 0) {
+          document.getElementById("lblExtra").textContent = "CPU Temp";
+          document.getElementById("valExtra").textContent = `${senses.temp_c} C`;
+          document.getElementById("subExtra").textContent = `Warn >= ${senses.thresholds?.temp_warn ?? 75} C`;
+        } else {
+          document.getElementById("lblExtra").textContent = "VM Open Files";
+          document.getElementById("valExtra").textContent = `${senses.open_files}`;
+          document.getElementById("subExtra").textContent = `VM extra metric (warn >= ${senses.thresholds?.open_files_warn ?? 15000})`;
+        }
+
+        document.getElementById("valNet").textContent = `${senses.net_conns}`;
+        const gpuPct = senses.gpu_pct ?? 0;
+        document.getElementById("valGpu").textContent = `${gpuPct}%`;
+        document.getElementById("subGpu").textContent = `Driver: ${senses.gpu_driver || "virtual"}`;
+        document.getElementById("barGpu").style.width = `${Math.min(100, gpuPct)}%`;
+
+        document.getElementById("petHabit").textContent = senses.net_conns >= 35
+          ? `*Chatter!* ${senses.net_conns} TCP sockets active — OROO is swinging branches!`
+          : "Habit: OROO chatters whenever active TCP sockets exceed 35.";
+      }
+
+      if (prediction) {
+        const bBadge = document.getElementById("brainBadge");
+        bBadge.textContent = prediction.status;
+        bBadge.className = `badge ${prediction.status === "WORRIED" ? "badge-warn" : "badge-ok"}`;
+        document.getElementById("brainReason").textContent = prediction.reason || "--";
+        document.getElementById("brainBaseCpu").innerHTML = `<strong>${prediction.baseline?.cpu_avg ?? 0}%</strong>`;
+        document.getElementById("brainProjCpu").innerHTML = `<strong>${prediction.projection_30m?.cpu ?? 0}%</strong>`;
+        document.getElementById("brainProjDisk").innerHTML = `<strong>${prediction.projection_30m?.disk_free_mb ?? 0} MB</strong>`;
+        document.getElementById("brainSamples").innerHTML = `<strong>${prediction.samples ?? 0}</strong>`;
+
+        const wDay = prediction.memory?.worst_day || "N/A";
+        document.getElementById("petWorstDay").innerHTML = wDay !== "N/A"
+          ? `<strong>${wDay} (${prediction.memory?.worst_day_cpu ?? 0}% avg)</strong>` : "<strong>N/A</strong>";
+
+        const fHours = prediction.achievements?.fever_free_hours ?? 0;
+        const f24 = Boolean(prediction.achievements?.fever_free_24h);
+        document.getElementById("feverProgress").textContent = `${fHours}h / 24h fever-free`;
+        const badges = [
+          f24 ? '<span class="ach-item" style="background:#dcfce7;border-color:#16a34a;color:#166534;">[UNLOCKED] 24 Hours Without a Fever</span>'
+              : `<span class="ach-item">24 Hours Without a Fever: ${fHours}h / 24h</span>`
+        ];
+        if ((prediction.samples ?? 0) >= 50) badges.push('<span class="ach-item" style="background:#dcfce7;border-color:#16a34a;color:#166534;">[UNLOCKED] 50+ Samples Collected</span>');
+        if (guard && guard.status === "OK") badges.push('<span class="ach-item" style="background:#dbeafe;border-color:#2563eb;color:#1e40af;">Safe Canopy: Guard Dog Clean</span>');
+        document.getElementById("achievementsList").innerHTML = badges.join("");
+      }
+
+      if (guard) {
+        const gBadge = document.getElementById("guardBadge");
+        gBadge.textContent = guard.status;
+        gBadge.className = `badge ${guard.status === "SCARED" ? "badge-crit" : "badge-ok"}`;
+        document.getElementById("guardReason").textContent = guard.reason || "--";
+        document.getElementById("chkPorts").innerHTML = `<strong>${guard.checks?.new_ports || "--"}</strong>`;
+        document.getElementById("chkCpu").innerHTML = `<strong>${guard.checks?.unknown_cpu || "--"}</strong>`;
+        document.getElementById("chkIntegrity").innerHTML = `<strong>${guard.checks?.integrity || "--"}</strong>`;
+        document.getElementById("chkAuth").innerHTML = `<strong>${guard.checks?.failed_logins || "--"} (${guard.auth_monitor || "n/a"})</strong>`;
+      }
+
+      renderAlerts(alertsText);
+
+      let finalMood = "Happy", reasonNote = "";
+      const sensesMood = senses?.senses_mood || "Happy";
+      if (guard && guard.status === "SCARED") {
+        finalMood = "Scared"; reasonNote = guard.reason;
+      } else if (sensesMood === "Feverish" || sensesMood === "Hungry" || sensesMood === "Tired") {
+        finalMood = sensesMood;
+      } else if (prediction && prediction.status === "WORRIED") {
+        finalMood = "Worried"; reasonNote = prediction.reason;
+      } else if (checkSleepingFromHistory(historyText, senses?.cpu_pct, lastMood === "Sleeping", senses?.thresholds?.sleep_cpu_max)) {
+        finalMood = "Sleeping";
+      }
+
+      applyMoodTheme(finalMood, reasonNote);
+    }
+
+    refreshDashboard();
+    setInterval(refreshDashboard, 3000);
+  </script>
+</body>
+</html>
